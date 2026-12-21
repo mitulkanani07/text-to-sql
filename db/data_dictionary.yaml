@@ -1,0 +1,143 @@
+# Data dictionary: one line per table and column.
+# Feeds the prompt (grounding) and table selection (keywords + embeddings).
+# `related` lists companion tables always sent along with a table (curated join hints).
+# Allowed values for low-cardinality text columns are read from the database
+# at runtime, so they never drift from the data.
+
+dataset_notes: >
+  Synthetic finance data for a B2B software company. All amounts are USD.
+  Data covers 2025-01-01 to 2026-12-15. Dates are stored as ISO text (YYYY-MM-DD).
+  Invoice and bill statuses reflect the data snapshot date 2026-12-15.
+
+tables:
+  departments:
+    description: Internal company departments that spend money and own budgets.
+    keywords: [department, team, cost center, org]
+    columns:
+      department_id: Primary key.
+      name: Department name.
+
+  customers:
+    description: Companies that buy from us (accounts receivable side).
+    keywords: [customer, client, account, buyer, segment, industry, country]
+    columns:
+      customer_id: Primary key.
+      name: Customer company name.
+      segment: Customer size segment.
+      industry: Customer industry.
+      country: Customer country.
+      created_at: Date the customer was onboarded.
+
+  products:
+    description: Products and services we sell, with list prices.
+    keywords: [product, service, sku, item, offering, category]
+    columns:
+      product_id: Primary key.
+      name: Product name.
+      category: Product category.
+      list_price: Standard unit price in USD before discounts.
+
+  invoices:
+    description: Sales invoices issued to customers. Revenue is the sum of total_amount on non-void invoices.
+    keywords: [invoice, revenue, sales, billing, billed, receivable, ar, overdue, outstanding, unpaid, balance]
+    related: [payments]   # outstanding balance = total_amount - payments
+    columns:
+      invoice_id: Primary key.
+      invoice_number: Human-readable invoice number, e.g. INV-2025-00042.
+      customer_id: Customer billed (customers.customer_id).
+      issue_date: Date the invoice was issued; use this for revenue by period.
+      due_date: Payment due date.
+      status: >
+        paid = fully paid; partially_paid = some payment, not yet due;
+        unpaid = no payment, not yet due; overdue = balance outstanding and past due;
+        void = cancelled, exclude from revenue.
+      total_amount: Invoice total in USD (equals the sum of its invoice_items.line_total).
+
+  invoice_items:
+    description: Line items on invoices, one row per product per invoice.
+    keywords: [line item, product sales, quantity, units, sold, discount]
+    related: [invoices]   # exclude void invoices, filter by issue_date
+    columns:
+      item_id: Primary key.
+      invoice_id: Parent invoice (invoices.invoice_id).
+      product_id: Product sold (products.product_id).
+      quantity: Units sold.
+      unit_price: Actual unit price charged (may be below list_price due to discounts).
+      line_total: quantity * unit_price in USD.
+
+  payments:
+    description: Customer payments received against invoices. An invoice can have several partial payments.
+    keywords: [payment, paid, collected, collections, cash received, receipt, method, balance, outstanding]
+    columns:
+      payment_id: Primary key.
+      invoice_id: Invoice paid (invoices.invoice_id).
+      payment_date: Date the payment was received.
+      amount: Amount received in USD.
+      method: Payment method.
+
+  vendors:
+    description: Suppliers we buy from (accounts payable side).
+    keywords: [vendor, supplier, payee]
+    columns:
+      vendor_id: Primary key.
+      name: Vendor name.
+      category: Kind of goods or services the vendor provides.
+      country: Vendor country.
+
+  bills:
+    description: Vendor bills (accounts payable), charged to a department.
+    keywords: [bill, payable, ap, owe, vendor invoice, supplier invoice]
+    columns:
+      bill_id: Primary key.
+      bill_number: Vendor bill reference.
+      vendor_id: Vendor that sent the bill (vendors.vendor_id).
+      department_id: Department charged (departments.department_id).
+      bill_date: Date the bill was received.
+      due_date: Bill due date.
+      amount: Bill amount in USD.
+      status: paid; unpaid = not yet due; overdue = past due and not paid.
+      paid_date: Date paid; NULL unless status = 'paid'.
+
+  expenses:
+    description: Employee card spend and reimbursements, by department. Separate from vendor bills.
+    keywords: [expense, spend, spending, cost, card, reimbursement, travel, meals]
+    columns:
+      expense_id: Primary key.
+      department_id: Department that spent (departments.department_id).
+      vendor_id: Merchant, when known (vendors.vendor_id); may be NULL.
+      expense_date: Date of the expense.
+      category: Expense category.
+      amount: Amount in USD.
+      payment_method: How it was paid.
+
+  budgets:
+    description: Monthly spending budget per department. Compare to expenses plus bills to find over-budget departments.
+    keywords: [budget, plan, target, over budget, under budget, variance]
+    related: [expenses, bills]   # actual spend = expenses + bills
+    columns:
+      budget_id: Primary key.
+      department_id: Department (departments.department_id).
+      month: First day of the budget month, e.g. 2026-03-01.
+      amount: Budgeted spend for that month in USD.
+
+  accounts:
+    description: Chart of accounts for the general ledger.
+    keywords: [account, chart of accounts, ledger, gl, cash, receivable, payable, revenue account, expense account]
+    columns:
+      account_id: Primary key.
+      code: Account code, e.g. 1000.
+      name: Account name, e.g. Cash or Software Revenue.
+      type: Account type.
+
+  transactions:
+    description: General ledger entries (double entry). Each business event posts a debit and a matching credit.
+    keywords: [transaction, journal, ledger, gl, debit, credit, posting, cash balance, account balance]
+    columns:
+      txn_id: Primary key.
+      account_id: Account posted to (accounts.account_id).
+      txn_date: Posting date.
+      amount: Positive amount in USD; the sign comes from direction.
+      direction: debit or credit. Asset/expense balance = debits - credits; liability/equity/revenue balance = credits - debits.
+      source_type: Business event that created the entry.
+      source_id: Id of the source row in the table named by source_type (bill_payment points to bills).
+      memo: Free-text description.

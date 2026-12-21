@@ -1,0 +1,11 @@
+streamlit>=1.40
+google-genai>=1.0
+sqlglot>=25.0
+pandas>=2.2
+numpy>=1.26
+Faker>=25.0
+plotly>=5.20
+pydantic-settings>=2.3
+python-dotenv>=1.0
+PyYAML>=6.0
+pytest>=8.0

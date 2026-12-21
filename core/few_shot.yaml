@@ -1,0 +1,66 @@
+# Curated (question, SQL) examples. The prompt picks the few most similar to the
+# user's question ("matched few-shot"). Keep these DIFFERENT from eval/questions.yaml,
+# otherwise the accuracy score is inflated.
+
+- question: Show total payments received by payment method for customers in Canada.
+  sql: |
+    SELECT p.method, ROUND(SUM(p.amount), 2) AS total_received
+    FROM payments p
+    JOIN invoices i ON i.invoice_id = p.invoice_id
+    JOIN customers c ON c.customer_id = i.customer_id
+    WHERE c.country = 'Canada'
+    GROUP BY p.method
+    ORDER BY total_received DESC;
+
+- question: What is the average invoice amount per customer segment, excluding void invoices?
+  sql: |
+    SELECT c.segment, ROUND(AVG(i.total_amount), 2) AS avg_invoice_amount
+    FROM invoices i
+    JOIN customers c ON c.customer_id = i.customer_id
+    WHERE i.status <> 'void'
+    GROUP BY c.segment
+    ORDER BY avg_invoice_amount DESC;
+
+- question: How much did the Marketing department spend on employee expenses in March 2026?
+  sql: |
+    SELECT ROUND(SUM(e.amount), 2) AS total_spend
+    FROM expenses e
+    JOIN departments d ON d.department_id = e.department_id
+    WHERE d.name = 'Marketing'
+      AND e.expense_date >= '2026-03-01' AND e.expense_date < '2026-04-01';
+
+- question: List the 5 invoices with the largest remaining balance.
+  sql: |
+    SELECT i.invoice_number, c.name AS customer, i.total_amount,
+           ROUND(i.total_amount - COALESCE(SUM(p.amount), 0), 2) AS balance_due
+    FROM invoices i
+    JOIN customers c ON c.customer_id = i.customer_id
+    LEFT JOIN payments p ON p.invoice_id = i.invoice_id
+    WHERE i.status <> 'void'
+    GROUP BY i.invoice_id
+    HAVING balance_due > 0
+    ORDER BY balance_due DESC
+    LIMIT 5;
+
+- question: How many new customers were onboarded in the last 90 days?
+  sql: |
+    SELECT COUNT(*) AS new_customers
+    FROM customers
+    WHERE created_at >= date('now', '-90 days');
+
+- question: What is the current balance of the Accounts Payable account?
+  sql: |
+    SELECT ROUND(SUM(CASE t.direction WHEN 'credit' THEN t.amount ELSE -t.amount END), 2) AS balance
+    FROM transactions t
+    JOIN accounts a ON a.account_id = t.account_id
+    WHERE a.name = 'Accounts Payable';
+
+- question: Show monthly bill totals for Cloud Hosting vendors in 2025.
+  sql: |
+    SELECT strftime('%Y-%m', b.bill_date) AS month, ROUND(SUM(b.amount), 2) AS total_billed
+    FROM bills b
+    JOIN vendors v ON v.vendor_id = b.vendor_id
+    WHERE v.category = 'Cloud Hosting'
+      AND b.bill_date >= '2025-01-01' AND b.bill_date < '2026-01-01'
+    GROUP BY month
+    ORDER BY month;

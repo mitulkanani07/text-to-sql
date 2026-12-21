@@ -1,0 +1,8 @@
+What was total revenue by month in 2026?
+Which 10 customers have the largest overdue balance?
+Revenue by product category in 2025
+Which departments went over budget in Q3 2026?
+How much did each department spend on travel this year?
+What is our current cash balance?
+Which vendors did we pay the most in 2026?
+Average days to pay an invoice, by customer segment

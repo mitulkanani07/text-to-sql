@@ -1,0 +1,248 @@
+# Eval question bank. Each gold_sql is hand-written and returns the MINIMAL columns
+# that answer the question; generated queries may return extra columns.
+# ordered: true means row order is part of the answer.
+# None of these questions appear in core/few_shot.yaml.
+
+# ----------------------------------------------------------------- filters
+- id: f01
+  category: filters
+  question: How many invoices are currently overdue?
+  gold_sql: SELECT COUNT(*) FROM invoices WHERE status = 'overdue'
+
+- id: f02
+  category: filters
+  question: List the names of customers in the Healthcare industry based in the United States.
+  gold_sql: SELECT name FROM customers WHERE industry = 'Healthcare' AND country = 'United States'
+
+- id: f03
+  category: filters
+  question: Which products have a list price above $5,000? Show the product name and price.
+  gold_sql: SELECT name, list_price FROM products WHERE list_price > 5000
+
+- id: f04
+  category: filters
+  question: How many vendor bills are still unpaid, including overdue ones?
+  gold_sql: SELECT COUNT(*) FROM bills WHERE status IN ('unpaid', 'overdue')
+
+- id: f05
+  category: filters
+  question: How many expenses over $3,000 were paid by reimbursement?
+  gold_sql: SELECT COUNT(*) FROM expenses WHERE amount > 3000 AND payment_method = 'reimbursement'
+
+- id: f06
+  category: filters
+  question: List the invoice numbers of void invoices issued in 2026.
+  gold_sql: >
+    SELECT invoice_number FROM invoices
+    WHERE status = 'void' AND issue_date >= '2026-01-01' AND issue_date < '2027-01-01'
+
+# ------------------------------------------------------------------- joins
+- id: j01
+  category: joins
+  question: What is the total amount invoiced to Enterprise customers, excluding void invoices?
+  gold_sql: >
+    SELECT ROUND(SUM(i.total_amount), 2) FROM invoices i
+    JOIN customers c ON c.customer_id = i.customer_id
+    WHERE c.segment = 'Enterprise' AND i.status <> 'void'
+
+- id: j02
+  category: joins
+  question: Which vendors sent bills charged to the Engineering department? List the vendor names.
+  gold_sql: >
+    SELECT DISTINCT v.name FROM bills b
+    JOIN vendors v ON v.vendor_id = b.vendor_id
+    JOIN departments d ON d.department_id = b.department_id
+    WHERE d.name = 'Engineering'
+
+- id: j03
+  category: joins
+  question: How many payments have we received from customers in Germany?
+  gold_sql: >
+    SELECT COUNT(*) FROM payments p
+    JOIN invoices i ON i.invoice_id = p.invoice_id
+    JOIN customers c ON c.customer_id = i.customer_id
+    WHERE c.country = 'Germany'
+
+- id: j04
+  category: joins
+  question: What is the total employee expense amount for each department? Show the department name and total.
+  gold_sql: >
+    SELECT d.name, ROUND(SUM(e.amount), 2) FROM expenses e
+    JOIN departments d ON d.department_id = e.department_id
+    GROUP BY d.name
+
+- id: j05
+  category: joins
+  question: Which customers have bought the Edge Gateway Device on a non-void invoice? List the customer names.
+  gold_sql: >
+    SELECT DISTINCT c.name FROM invoice_items ii
+    JOIN products p ON p.product_id = ii.product_id
+    JOIN invoices i ON i.invoice_id = ii.invoice_id
+    JOIN customers c ON c.customer_id = i.customer_id
+    WHERE p.name = 'Edge Gateway Device' AND i.status <> 'void'
+
+- id: j06
+  category: joins
+  question: How many units were sold in each product category on non-void invoices?
+  gold_sql: >
+    SELECT p.category, SUM(ii.quantity) FROM invoice_items ii
+    JOIN products p ON p.product_id = ii.product_id
+    JOIN invoices i ON i.invoice_id = ii.invoice_id
+    WHERE i.status <> 'void'
+    GROUP BY p.category
+
+# ------------------------------------------------------------ aggregations
+- id: a01
+  category: aggregations
+  question: How many invoices are there in each status?
+  gold_sql: SELECT status, COUNT(*) FROM invoices GROUP BY status
+
+- id: a02
+  category: aggregations
+  question: What is the total employee expense amount per expense category?
+  gold_sql: SELECT category, ROUND(SUM(amount), 2) FROM expenses GROUP BY category
+
+- id: a03
+  category: aggregations
+  question: Which payment method has brought in the largest total amount of customer payments?
+  gold_sql: SELECT method FROM payments GROUP BY method ORDER BY SUM(amount) DESC LIMIT 1
+
+- id: a04
+  category: aggregations
+  question: How many customers do we have in each country?
+  gold_sql: SELECT country, COUNT(*) FROM customers GROUP BY country
+
+- id: a05
+  category: aggregations
+  question: Which 5 customers have the highest total invoiced amount, excluding void invoices?
+  gold_sql: >
+    SELECT c.name FROM invoices i
+    JOIN customers c ON c.customer_id = i.customer_id
+    WHERE i.status <> 'void'
+    GROUP BY c.customer_id
+    ORDER BY SUM(i.total_amount) DESC
+    LIMIT 5
+
+- id: a06
+  category: aggregations
+  question: What is the average bill amount for each vendor category?
+  gold_sql: >
+    SELECT v.category, ROUND(AVG(b.amount), 2) FROM bills b
+    JOIN vendors v ON v.vendor_id = b.vendor_id
+    GROUP BY v.category
+
+# ------------------------------------------------------------- time_ranges
+- id: t01
+  category: time_ranges
+  question: What was total revenue in Q3 2026?
+  gold_sql: >
+    SELECT ROUND(SUM(total_amount), 2) FROM invoices
+    WHERE status <> 'void' AND issue_date >= '2026-07-01' AND issue_date < '2026-10-01'
+
+- id: t02
+  category: time_ranges
+  question: Show total revenue for each month of 2025, with the month as YYYY-MM.
+  ordered: true
+  gold_sql: >
+    SELECT strftime('%Y-%m', issue_date) AS month, ROUND(SUM(total_amount), 2) FROM invoices
+    WHERE status <> 'void' AND issue_date >= '2025-01-01' AND issue_date < '2026-01-01'
+    GROUP BY month ORDER BY month
+
+- id: t03
+  category: time_ranges
+  question: How much did we spend on employee expenses in the first half of 2026?
+  gold_sql: >
+    SELECT ROUND(SUM(amount), 2) FROM expenses
+    WHERE expense_date >= '2026-01-01' AND expense_date < '2026-07-01'
+
+- id: t04
+  category: time_ranges
+  question: How many invoices were issued in the last 60 days?
+  gold_sql: SELECT COUNT(*) FROM invoices WHERE issue_date >= date('now', '-60 days')
+
+- id: t05
+  category: time_ranges
+  question: Compare total revenue in 2025 and 2026. Show each year and its total.
+  gold_sql: >
+    SELECT strftime('%Y', issue_date) AS year, ROUND(SUM(total_amount), 2) FROM invoices
+    WHERE status <> 'void' AND issue_date >= '2025-01-01' AND issue_date < '2027-01-01'
+    GROUP BY year
+
+- id: t06
+  category: time_ranges
+  question: Which department had the highest employee expense total last month?
+  gold_sql: >
+    SELECT d.name FROM expenses e
+    JOIN departments d ON d.department_id = e.department_id
+    WHERE e.expense_date >= date('now', 'start of month', '-1 month')
+      AND e.expense_date < date('now', 'start of month')
+    GROUP BY d.name ORDER BY SUM(e.amount) DESC LIMIT 1
+
+# -------------------------------------------------------------- multi_step
+- id: m01
+  category: multi_step
+  question: Which 10 customers have the largest outstanding balance on overdue invoices?
+  gold_sql: >
+    WITH bal AS (
+      SELECT i.customer_id, i.total_amount - COALESCE((SELECT SUM(p.amount) FROM payments p
+                                                       WHERE p.invoice_id = i.invoice_id), 0) AS balance
+      FROM invoices i WHERE i.status = 'overdue'
+    )
+    SELECT c.name FROM bal JOIN customers c ON c.customer_id = bal.customer_id
+    GROUP BY c.customer_id ORDER BY SUM(balance) DESC LIMIT 10
+
+- id: m02
+  category: multi_step
+  question: Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?
+  gold_sql: >
+    WITH spend AS (
+      SELECT department_id, SUM(amount) AS amt FROM (
+        SELECT department_id, amount FROM expenses WHERE expense_date >= '2025-01-01' AND expense_date < '2026-01-01'
+        UNION ALL
+        SELECT department_id, amount FROM bills WHERE bill_date >= '2025-01-01' AND bill_date < '2026-01-01'
+      ) GROUP BY department_id
+    ), budget AS (
+      SELECT department_id, SUM(amount) AS amt FROM budgets
+      WHERE month >= '2025-01-01' AND month < '2026-01-01' GROUP BY department_id
+    )
+    SELECT d.name FROM departments d
+    JOIN spend s ON s.department_id = d.department_id
+    JOIN budget b ON b.department_id = d.department_id
+    WHERE s.amt > b.amt
+
+- id: m03
+  category: multi_step
+  question: For fully paid invoices, what is the average number of days from issue date to the final payment?
+  gold_sql: >
+    SELECT ROUND(AVG(julianday(last_paid) - julianday(issue_date)), 2) FROM (
+      SELECT i.issue_date, MAX(p.payment_date) AS last_paid FROM invoices i
+      JOIN payments p ON p.invoice_id = i.invoice_id
+      WHERE i.status = 'paid' GROUP BY i.invoice_id
+    )
+
+- id: m04
+  category: multi_step
+  question: What percentage (0-100) of 2026 revenue came from Software products, based on invoice line items of non-void invoices?
+  gold_sql: >
+    SELECT ROUND(100.0 * SUM(CASE WHEN p.category = 'Software' THEN ii.line_total ELSE 0 END) / SUM(ii.line_total), 2)
+    FROM invoice_items ii
+    JOIN products p ON p.product_id = ii.product_id
+    JOIN invoices i ON i.invoice_id = ii.invoice_id
+    WHERE i.status <> 'void' AND i.issue_date >= '2026-01-01' AND i.issue_date < '2027-01-01'
+
+- id: m05
+  category: multi_step
+  question: Which customers have at least 25 invoices and have never had an overdue invoice?
+  gold_sql: >
+    SELECT c.name FROM customers c
+    JOIN invoices i ON i.customer_id = c.customer_id
+    GROUP BY c.customer_id
+    HAVING COUNT(*) >= 25 AND SUM(i.status = 'overdue') = 0
+
+- id: m06
+  category: multi_step
+  question: What is the current cash balance according to the general ledger?
+  gold_sql: >
+    SELECT ROUND(SUM(CASE t.direction WHEN 'debit' THEN t.amount ELSE -t.amount END), 2)
+    FROM transactions t JOIN accounts a ON a.account_id = t.account_id
+    WHERE a.name = 'Cash'
