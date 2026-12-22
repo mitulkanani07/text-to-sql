@@ -23,6 +23,12 @@ last this that these those between during month months year years quarter quarte
 
 LOW_CARDINALITY = 20
 
+# Share of the best table's score a table needs to be selected. Embedding similarity alone is weak
+# evidence, so a table with no keyword match has to score higher. Keep MIN_SCORE low: an extra table
+# only costs tokens, but a missing one gives a wrong answer that looks right.
+MIN_SCORE = 0.3
+MIN_SCORE_NO_KEYWORD = 0.6
+
 
 def _tokens(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9]+", text.lower())
@@ -190,7 +196,9 @@ class SchemaCatalog:
             scores[name] = {"keyword": round(kw[name], 2), "embedding": round(emb[name], 3) if emb else None, "combined": round(c, 3)}
 
         ranked = sorted(combined, key=combined.get, reverse=True)
-        top = [t for t in ranked[:max_tables] if combined[t] >= 0.3 * combined[ranked[0]]] or ranked[:1]
+        best = combined[ranked[0]]
+        top = [t for t in ranked[:max_tables]
+               if combined[t] >= (MIN_SCORE if kw[t] > 0 else MIN_SCORE_NO_KEYWORD) * best] or ranked[:1]
 
         chosen = list(top)
         # Curated companions from the data dictionary (e.g. budgets -> expenses, bills).

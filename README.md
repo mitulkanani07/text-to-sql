@@ -48,7 +48,7 @@ The seed script is deterministic (fixed random seed) and checks its own consiste
 
 1. **Parse check.** `sqlglot` must find exactly one statement, and it must be a `SELECT` (CTEs and `UNION` allowed). `INSERT`, `UPDATE`, `DELETE`, `DROP`, `PRAGMA`, `ATTACH` and similar are rejected.
 2. **Database check.** SQLite is opened read-only (`mode=ro`), and an authorizer denies every action that is not a read.
-3. **Resource limits.** A row cap (`LIMIT`) is added when missing, and a progress handler cancels queries that run longer than the timeout.
+3. **Resource limits.** A row cap (`LIMIT`) is applied when the query has none or asks for more, and a progress handler cancels queries that run longer than the timeout.
 
 ## How accuracy is measured
 
@@ -79,9 +79,9 @@ Comparison rules ([`eval/compare.py`](eval/compare.py)):
 | `+dictionary` | 100% | 100% | 2,245 |
 | `+few_shot` | 100% | 100% | 2,684 |
 | `+self_correction` | 100% | 100% | 2,684 |
-| `+table_selection` | 100% | 100% | 1,589 |
+| `+table_selection` | 100% | 100% | 1,526 |
 
-Grounding (descriptions plus real allowed values and date ranges) closes the whole gap on this question set; the weakest type without it is time ranges. Table selection keeps accuracy at 100% while cutting prompt size by about 40%. At 100%, this question set can no longer show what few-shot and self-correction add; harder questions are the next step.
+Grounding (descriptions plus real allowed values and date ranges) closes the whole gap on this question set; the weakest type without it is time ranges. Table selection keeps accuracy at 100% while cutting prompt size by over 40%. At 100%, this question set can no longer show what few-shot and self-correction add; harder questions are the next step.
 
 The method for improving a weaker system is the same: measure accuracy per question type, find the weakest type, and fix it with better grounding, matched examples or self-correction. Then measure again.
 

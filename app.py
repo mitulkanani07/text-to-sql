@@ -119,8 +119,10 @@ with tab_ask:
             st.error(f"Could not answer after {len(result.attempts)} attempts. Last error: {result.error}")
         else:
             df = result.df
-            st.dataframe(df, use_container_width=True, hide_index=True)
-            spec = charts.choose_chart(df)
+            st.dataframe(df, use_container_width=True, hide_index=True,
+                         column_config={c: st.column_config.NumberColumn(format=f)
+                                        for c, f in charts.number_formats(df).items()})
+            spec = charts.choose_chart(df, result.question)
             fig = charts.render(df, spec)
             if fig is not None:
                 st.plotly_chart(fig, use_container_width=True)

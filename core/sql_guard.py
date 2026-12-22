@@ -62,8 +62,10 @@ def validate(sql: str, max_rows: int) -> GuardedSQL:
         raise UnsafeSQLError(f"Forbidden operation inside query: {bad.key.upper()}.")
 
     # Enforce a row cap. Wrap rather than edit, so an existing (smaller) LIMIT is preserved.
+    # Anything that is not a plain number within the cap (LIMIT 999999, LIMIT -1) is wrapped too.
     limit = tree.args.get("limit")
-    if isinstance(tree, exp.Select) and limit is not None:
+    value = limit.expression if limit is not None else None
+    if isinstance(tree, exp.Select) and isinstance(value, exp.Literal) and value.is_int and int(value.this) <= max_rows:
         return GuardedSQL(sql=sql, limit_added=False)
     return GuardedSQL(sql=f"SELECT * FROM (\n{sql}\n) LIMIT {int(max_rows)}", limit_added=True)
 

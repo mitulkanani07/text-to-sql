@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 db/.embedding_cache.json
 .claude/
+demo
+text-to-sql-demo-plan.md
+recording-script.md

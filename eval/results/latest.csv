@@ -2633,49 +2633,48 @@ ORDER BY total_invoices DESC",1,72.57,2634,120
 FROM transactions t
 JOIN accounts a ON a.account_id = t.account_id
 WHERE a.name = 'Cash'",1,2.02,2659,66
-+table_selection,0,f01,filters,How many invoices are currently overdue?,True,Match.,"SELECT COUNT(*) AS overdue_invoices
++table_selection,0,f01,filters,How many invoices are currently overdue?,True,Match.,"SELECT COUNT(*) AS overdue_invoice_count
 FROM invoices
-WHERE status = 'overdue'",1,9.51,1925,132
+WHERE status = 'overdue'",1,2.5,1925,25
 +table_selection,0,f02,filters,List the names of customers in the Healthcare industry based in the United States.,True,Match.,"SELECT name
 FROM customers
-WHERE industry = 'Healthcare'
-  AND country = 'United States'",1,2.01,904,26
+WHERE industry = 'Healthcare' AND country = 'United States'",1,3.13,904,90
 +table_selection,0,f03,filters,"Which products have a list price above $5,000? Show the product name and price.",True,Match.,"SELECT name, list_price
 FROM products
-WHERE list_price > 5000",1,3.66,1376,26
+WHERE list_price > 5000",1,2.26,1376,26
 +table_selection,0,f04,filters,"How many vendor bills are still unpaid, including overdue ones?",True,Match.,"SELECT COUNT(*) AS unpaid_bill_count
 FROM bills
-WHERE status IN ('unpaid', 'overdue')",1,3.25,1715,199
+WHERE status IN ('unpaid', 'overdue')",1,3.47,1715,221
 +table_selection,0,f05,filters,"How many expenses over $3,000 were paid by reimbursement?",True,Match.,"SELECT COUNT(*) AS expense_count
 FROM expenses
 WHERE payment_method = 'reimbursement'
-  AND amount > 3000",1,3.77,1090,37
+  AND amount > 3000",1,2.24,1090,37
 +table_selection,0,f06,filters,List the invoice numbers of void invoices issued in 2026.,True,Match.,"SELECT invoice_number
 FROM invoices
 WHERE status = 'void'
   AND issue_date >= '2026-01-01'
-  AND issue_date < '2027-01-01'",1,3.14,1933,57
+  AND issue_date < '2027-01-01'",1,2.95,1520,57
 +table_selection,0,j01,joins,"What is the total amount invoiced to Enterprise customers, excluding void invoices?",True,Match.,"SELECT ROUND(SUM(i.total_amount), 2) AS total_invoiced
 FROM invoices i
 JOIN customers c ON c.customer_id = i.customer_id
 WHERE c.segment = 'Enterprise'
-  AND i.status <> 'void'",1,2.58,1520,63
+  AND i.status <> 'void'",1,2.25,1520,63
 +table_selection,0,j02,joins,Which vendors sent bills charged to the Engineering department? List the vendor names.,True,Match.,"SELECT DISTINCT v.name
 FROM vendors v
 JOIN bills b ON v.vendor_id = b.vendor_id
 JOIN departments d ON b.department_id = d.department_id
 WHERE d.name = 'Engineering'
-ORDER BY v.name",1,3.93,1368,62
-+table_selection,0,j03,joins,How many payments have we received from customers in Germany?,True,Match.,"SELECT COUNT(p.payment_id) AS total_payments
+ORDER BY v.name",1,2.45,1368,62
++table_selection,0,j03,joins,How many payments have we received from customers in Germany?,True,Match.,"SELECT COUNT(p.payment_id) AS payment_count
 FROM payments p
 JOIN invoices i ON i.invoice_id = p.invoice_id
 JOIN customers c ON c.customer_id = i.customer_id
-WHERE c.country = 'Germany'",1,2.29,1366,63
-+table_selection,0,j04,joins,What is the total employee expense amount for each department? Show the department name and total.,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense
+WHERE c.country = 'Germany'",1,3.0,1366,63
++table_selection,0,j04,joins,What is the total employee expense amount for each department? Show the department name and total.,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense_amount
 FROM departments d
 LEFT JOIN expenses e ON d.department_id = e.department_id
 GROUP BY d.department_id, d.name
-ORDER BY total_expense DESC",1,2.54,1466,70
+ORDER BY total_expense_amount DESC",1,2.36,1466,74
 +table_selection,0,j05,joins,Which customers have bought the Edge Gateway Device on a non-void invoice? List the customer names.,True,Match.,"SELECT DISTINCT c.name
 FROM customers c
 JOIN invoices i ON c.customer_id = i.customer_id
@@ -2683,62 +2682,63 @@ JOIN invoice_items ii ON i.invoice_id = ii.invoice_id
 JOIN products p ON ii.product_id = p.product_id
 WHERE p.name = 'Edge Gateway Device'
   AND i.status <> 'void'
-ORDER BY c.name ASC",1,2.47,1525,93
-+table_selection,0,j06,joins,How many units were sold in each product category on non-void invoices?,True,Match.,"SELECT p.category, SUM(ii.quantity) AS total_units_sold
+ORDER BY c.name ASC",1,2.86,1525,93
++table_selection,0,j06,joins,How many units were sold in each product category on non-void invoices?,True,Match.,"SELECT p.category, SUM(ii.quantity) AS units_sold
 FROM invoice_items ii
-JOIN invoices i ON ii.invoice_id = i.invoice_id
-JOIN products p ON ii.product_id = p.product_id
+JOIN products p ON p.product_id = ii.product_id
+JOIN invoices i ON i.invoice_id = ii.invoice_id
 WHERE i.status <> 'void'
 GROUP BY p.category
-ORDER BY total_units_sold DESC",1,1.88,1543,85
+ORDER BY units_sold DESC",1,2.78,1543,81
 +table_selection,0,a01,aggregations,How many invoices are there in each status?,True,Match.,"SELECT status, COUNT(*) AS invoice_count
 FROM invoices
 GROUP BY status
-ORDER BY invoice_count DESC",1,2.22,1927,29
-+table_selection,0,a02,aggregations,What is the total employee expense amount per expense category?,True,Match.,"SELECT category, ROUND(SUM(amount), 2) AS total_expense
+ORDER BY invoice_count DESC",1,4.21,1927,29
++table_selection,0,a02,aggregations,What is the total employee expense amount per expense category?,True,Match.,"SELECT
+  category,
+  ROUND(SUM(amount), 2) AS total_expense_amount
 FROM expenses
 GROUP BY category
-ORDER BY total_expense DESC",1,2.98,1153,108
+ORDER BY total_expense_amount DESC",1,2.69,1153,154
 +table_selection,0,a03,aggregations,Which payment method has brought in the largest total amount of customer payments?,True,Match.,"SELECT method, ROUND(SUM(amount), 2) AS total_amount
 FROM payments
 GROUP BY method
 ORDER BY total_amount DESC
-LIMIT 1",1,3.18,1667,40
+LIMIT 1",1,2.47,1667,40
 +table_selection,0,a04,aggregations,How many customers do we have in each country?,True,Match.,"SELECT country, COUNT(*) AS customer_count
 FROM customers
 GROUP BY country
-ORDER BY customer_count DESC",1,1.89,836,29
-+table_selection,0,a05,aggregations,"Which 5 customers have the highest total invoiced amount, excluding void invoices?",True,Match.,"SELECT c.name AS customer_name,
-       ROUND(SUM(i.total_amount), 2) AS total_invoiced
+ORDER BY customer_count DESC, country ASC",1,3.21,836,32
++table_selection,0,a05,aggregations,"Which 5 customers have the highest total invoiced amount, excluding void invoices?",True,Match.,"SELECT c.name, ROUND(SUM(i.total_amount), 2) AS total_invoiced
 FROM customers c
 JOIN invoices i ON c.customer_id = i.customer_id
 WHERE i.status <> 'void'
 GROUP BY c.customer_id, c.name
 ORDER BY total_invoiced DESC
-LIMIT 5",1,2.86,1521,88
+LIMIT 5",1,2.72,1521,82
 +table_selection,0,a06,aggregations,What is the average bill amount for each vendor category?,True,Match.,"SELECT v.category, ROUND(AVG(b.amount), 2) AS avg_bill_amount
 FROM bills b
 JOIN vendors v ON v.vendor_id = b.vendor_id
 GROUP BY v.category
-ORDER BY avg_bill_amount DESC",1,4.64,1409,63
+ORDER BY avg_bill_amount DESC",1,3.38,1409,63
 +table_selection,0,t01,time_ranges,What was total revenue in Q3 2026?,True,Match.,"SELECT ROUND(SUM(total_amount), 2) AS total_revenue
 FROM invoices
 WHERE status <> 'void'
   AND issue_date >= '2026-07-01'
-  AND issue_date < '2026-10-01'",1,2.33,2248,69
+  AND issue_date < '2026-10-01'",1,2.37,1508,69
 +table_selection,0,t02,time_ranges,"Show total revenue for each month of 2025, with the month as YYYY-MM.",True,Match.,"SELECT strftime('%Y-%m', issue_date) AS month, ROUND(SUM(total_amount), 2) AS total_revenue
 FROM invoices
 WHERE status <> 'void'
   AND issue_date >= '2025-01-01' AND issue_date < '2026-01-01'
 GROUP BY month
-ORDER BY month",1,3.44,2258,90
+ORDER BY month",1,2.36,1518,90
 +table_selection,0,t03,time_ranges,How much did we spend on employee expenses in the first half of 2026?,True,Match.,"SELECT ROUND(SUM(amount), 2) AS total_expense_spend
 FROM expenses
 WHERE expense_date >= '2026-01-01'
-  AND expense_date < '2026-07-01'",1,2.96,1471,61
+  AND expense_date < '2026-07-01'",1,2.69,1471,61
 +table_selection,0,t04,time_ranges,How many invoices were issued in the last 60 days?,True,Match.,"SELECT COUNT(*) AS invoice_count
 FROM invoices
-WHERE issue_date >= date('now', '-60 days')",1,14.36,1518,1712
+WHERE issue_date >= date('now', '-60 days')",1,8.28,1518,757
 +table_selection,0,t05,time_ranges,Compare total revenue in 2025 and 2026. Show each year and its total.,True,Match.,"SELECT
   strftime('%Y', issue_date) AS year,
   ROUND(SUM(total_amount), 2) AS total_revenue
@@ -2747,17 +2747,16 @@ WHERE status <> 'void'
   AND issue_date >= '2025-01-01'
   AND issue_date < '2027-01-01'
 GROUP BY year
-ORDER BY year",1,3.58,2258,212
-+table_selection,0,t06,time_ranges,Which department had the highest employee expense total last month?,True,Match.,"SELECT d.name AS department, ROUND(SUM(e.amount), 2) AS total_expenses
+ORDER BY year",1,5.55,2258,93
++table_selection,0,t06,time_ranges,Which department had the highest employee expense total last month?,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense
 FROM expenses e
 JOIN departments d ON d.department_id = e.department_id
 WHERE e.expense_date >= date('now', 'start of month', '-1 month')
   AND e.expense_date < date('now', 'start of month')
 GROUP BY d.department_id, d.name
-ORDER BY total_expenses DESC
-LIMIT 1",1,3.49,1472,255
-+table_selection,0,m01,multi_step,Which 10 customers have the largest outstanding balance on overdue invoices?,True,Match.,"SELECT c.customer_id,
-       c.name AS customer_name,
+ORDER BY total_expense DESC
+LIMIT 1",1,2.92,1472,112
++table_selection,0,m01,multi_step,Which 10 customers have the largest outstanding balance on overdue invoices?,True,Match.,"SELECT c.customer_id, c.name AS customer_name,
        ROUND(SUM(i.total_amount - COALESCE(p.paid_amount, 0)), 2) AS total_overdue_balance
 FROM invoices i
 JOIN customers c ON c.customer_id = i.customer_id
@@ -2769,8 +2768,8 @@ LEFT JOIN (
 WHERE i.status = 'overdue'
 GROUP BY c.customer_id, c.name
 ORDER BY total_overdue_balance DESC
-LIMIT 10",1,2.84,1663,160
-+table_selection,0,m02,multi_step,"Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?",True,Match.,"WITH dept_budgets AS (
+LIMIT 10",1,2.98,1663,158
++table_selection,0,m02,multi_step,"Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?",True,Match.,"WITH dept_budget AS (
   SELECT department_id, SUM(amount) AS total_budget
   FROM budgets
   WHERE month >= '2025-01-01' AND month < '2026-01-01'
@@ -2790,13 +2789,13 @@ dept_bills AS (
 )
 SELECT
   d.name AS department_name,
-  ROUND(b.total_budget, 2) AS total_budget,
-  ROUND(COALESCE(e.total_expenses, 0) + COALESCE(bl.total_bills, 0), 2) AS total_spend
+  ROUND(COALESCE(e.total_expenses, 0) + COALESCE(bi.total_bills, 0), 2) AS total_spend,
+  ROUND(COALESCE(b.total_budget, 0), 2) AS total_budget
 FROM departments d
-JOIN dept_budgets b ON d.department_id = b.department_id
+LEFT JOIN dept_budget b ON d.department_id = b.department_id
 LEFT JOIN dept_expenses e ON d.department_id = e.department_id
-LEFT JOIN dept_bills bl ON d.department_id = bl.department_id
-WHERE (COALESCE(e.total_expenses, 0) + COALESCE(bl.total_bills, 0)) > b.total_budget",1,8.54,1475,1198
+LEFT JOIN dept_bills bi ON d.department_id = bi.department_id
+WHERE (COALESCE(e.total_expenses, 0) + COALESCE(bi.total_bills, 0)) > COALESCE(b.total_budget, 0)",1,8.05,1475,1174
 +table_selection,0,m03,multi_step,"For fully paid invoices, what is the average number of days from issue date to the final payment?",True,Match.,"WITH paid_invoices AS (
   SELECT 
     i.invoice_id,
@@ -2809,7 +2808,7 @@ WHERE (COALESCE(e.total_expenses, 0) + COALESCE(bl.total_bills, 0)) > b.total_bu
 )
 SELECT 
   ROUND(AVG(julianday(final_payment_date) - julianday(issue_date)), 2) AS avg_days_to_final_payment
-FROM paid_invoices",1,2.62,1938,144
+FROM paid_invoices",1,3.03,1938,144
 +table_selection,0,m04,multi_step,"What percentage (0-100) of 2026 revenue came from Software products, based on invoice line items of non-void invoices?",True,Match.,"SELECT 
   ROUND(
     100.0 * SUM(CASE WHEN p.category = 'Software' THEN ii.line_total ELSE 0 END) / SUM(ii.line_total), 
@@ -2820,129 +2819,134 @@ JOIN invoices i ON i.invoice_id = ii.invoice_id
 JOIN products p ON p.product_id = ii.product_id
 WHERE i.status <> 'void'
   AND i.issue_date >= '2026-01-01'
-  AND i.issue_date < '2027-01-01'",1,4.05,1537,152
-+table_selection,0,m05,multi_step,Which customers have at least 25 invoices and have never had an overdue invoice?,True,Match.,"SELECT c.customer_id, c.name, COUNT(i.invoice_id) AS total_invoices
+  AND i.issue_date < '2027-01-01'",1,2.66,1537,152
++table_selection,0,m05,multi_step,Which customers have at least 25 invoices and have never had an overdue invoice?,True,Match.,"SELECT c.customer_id, c.name, COUNT(i.invoice_id) AS invoice_count
 FROM customers c
 JOIN invoices i ON c.customer_id = i.customer_id
 WHERE i.status <> 'void'
 GROUP BY c.customer_id, c.name
 HAVING COUNT(i.invoice_id) >= 25
    AND SUM(CASE WHEN i.status = 'overdue' THEN 1 ELSE 0 END) = 0
-ORDER BY total_invoices DESC",1,4.34,1872,120
+ORDER BY invoice_count DESC",1,4.24,1872,118
 +table_selection,0,m06,multi_step,What is the current cash balance according to the general ledger?,True,Match.,"SELECT ROUND(SUM(CASE t.direction WHEN 'debit' THEN t.amount ELSE -t.amount END), 2) AS cash_balance
 FROM transactions t
 JOIN accounts a ON a.account_id = t.account_id
-WHERE a.name = 'Cash'",1,4.03,1713,66
+WHERE a.name = 'Cash'",1,3.45,1713,66
 +table_selection,1,f01,filters,How many invoices are currently overdue?,True,Match.,"SELECT COUNT(*) AS overdue_invoice_count
 FROM invoices
-WHERE status = 'overdue'",1,5.03,1925,25
+WHERE status = 'overdue'",1,3.37,1925,25
 +table_selection,1,f02,filters,List the names of customers in the Healthcare industry based in the United States.,True,Match.,"SELECT name
 FROM customers
-WHERE industry = 'Healthcare'
-  AND country = 'United States'",1,2.67,904,26
+WHERE industry = 'Healthcare' AND country = 'United States'",1,3.69,904,24
 +table_selection,1,f03,filters,"Which products have a list price above $5,000? Show the product name and price.",True,Match.,"SELECT name, list_price
 FROM products
-WHERE list_price > 5000",1,2.79,1376,26
-+table_selection,1,f04,filters,"How many vendor bills are still unpaid, including overdue ones?",True,Match.,"SELECT COUNT(*) AS unpaid_bills_count
+WHERE list_price > 5000",1,2.28,1376,26
++table_selection,1,f04,filters,"How many vendor bills are still unpaid, including overdue ones?",True,Match.,"SELECT COUNT(*) AS unpaid_bill_count
 FROM bills
-WHERE status IN ('unpaid', 'overdue')",1,3.9,1715,207
-+table_selection,1,f05,filters,"How many expenses over $3,000 were paid by reimbursement?",True,Match.,"SELECT COUNT(*) AS count
+WHERE status IN ('unpaid', 'overdue')",1,2.8,1715,167
++table_selection,1,f05,filters,"How many expenses over $3,000 were paid by reimbursement?",True,Match.,"SELECT COUNT(*) AS reimbursement_count
 FROM expenses
 WHERE amount > 3000
-  AND payment_method = 'reimbursement'",1,2.97,1090,107
+  AND payment_method = 'reimbursement'",1,2.67,1090,166
 +table_selection,1,f06,filters,List the invoice numbers of void invoices issued in 2026.,True,Match.,"SELECT invoice_number
 FROM invoices
 WHERE status = 'void'
   AND issue_date >= '2026-01-01'
-  AND issue_date < '2027-01-01'",1,3.72,1933,57
+  AND issue_date < '2027-01-01'",1,5.26,1520,57
 +table_selection,1,j01,joins,"What is the total amount invoiced to Enterprise customers, excluding void invoices?",True,Match.,"SELECT ROUND(SUM(i.total_amount), 2) AS total_invoiced
 FROM invoices i
 JOIN customers c ON c.customer_id = i.customer_id
 WHERE c.segment = 'Enterprise'
-  AND i.status <> 'void'",1,3.11,1520,63
+  AND i.status <> 'void'",1,2.44,1520,63
 +table_selection,1,j02,joins,Which vendors sent bills charged to the Engineering department? List the vendor names.,True,Match.,"SELECT DISTINCT v.name
 FROM vendors v
 JOIN bills b ON v.vendor_id = b.vendor_id
 JOIN departments d ON d.department_id = b.department_id
 WHERE d.name = 'Engineering'
-ORDER BY v.name",1,2.93,1368,182
-+table_selection,1,j03,joins,How many payments have we received from customers in Germany?,True,Match.,"SELECT COUNT(p.payment_id) AS payment_count
+ORDER BY v.name",1,2.58,1368,148
++table_selection,1,j03,joins,How many payments have we received from customers in Germany?,True,Match.,"SELECT COUNT(p.payment_id) AS total_payments
 FROM payments p
 JOIN invoices i ON p.invoice_id = i.invoice_id
 JOIN customers c ON i.customer_id = c.customer_id
-WHERE c.country = 'Germany'",1,2.22,1366,63
-+table_selection,1,j04,joins,What is the total employee expense amount for each department? Show the department name and total.,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense
+WHERE c.country = 'Germany'",1,2.28,1366,63
++table_selection,1,j04,joins,What is the total employee expense amount for each department? Show the department name and total.,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense_amount
 FROM departments d
-JOIN expenses e ON d.department_id = e.department_id
+LEFT JOIN expenses e ON d.department_id = e.department_id
 GROUP BY d.department_id, d.name
-ORDER BY total_expense DESC",1,2.77,1466,69
+ORDER BY total_expense_amount DESC",1,2.7,1466,74
 +table_selection,1,j05,joins,Which customers have bought the Edge Gateway Device on a non-void invoice? List the customer names.,True,Match.,"SELECT DISTINCT c.name
 FROM customers c
-JOIN invoices i ON i.customer_id = c.customer_id
-JOIN invoice_items ii ON ii.invoice_id = i.invoice_id
-JOIN products p ON p.product_id = ii.product_id
+JOIN invoices i ON c.customer_id = i.customer_id
+JOIN invoice_items ii ON i.invoice_id = ii.invoice_id
+JOIN products p ON ii.product_id = p.product_id
 WHERE p.name = 'Edge Gateway Device'
   AND i.status <> 'void'
-ORDER BY c.name",1,18.99,1525,92
-+table_selection,1,j06,joins,How many units were sold in each product category on non-void invoices?,True,Match.,"SELECT p.category, SUM(ii.quantity) AS total_units_sold
+ORDER BY c.name ASC",1,4.09,1525,93
++table_selection,1,j06,joins,How many units were sold in each product category on non-void invoices?,True,Match.,"SELECT p.category, SUM(ii.quantity) AS units_sold
 FROM invoice_items ii
 JOIN invoices i ON ii.invoice_id = i.invoice_id
 JOIN products p ON ii.product_id = p.product_id
 WHERE i.status <> 'void'
 GROUP BY p.category
-ORDER BY total_units_sold DESC",1,2.51,1543,85
+ORDER BY units_sold DESC",1,3.85,1543,246
 +table_selection,1,a01,aggregations,How many invoices are there in each status?,True,Match.,"SELECT status, COUNT(*) AS invoice_count
 FROM invoices
 GROUP BY status
-ORDER BY invoice_count DESC",1,3.11,1927,29
-+table_selection,1,a02,aggregations,What is the total employee expense amount per expense category?,True,Match.,"SELECT category, ROUND(SUM(amount), 2) AS total_expense_amount
+ORDER BY invoice_count DESC",1,3.8,1927,29
++table_selection,1,a02,aggregations,What is the total employee expense amount per expense category?,True,Match.,"SELECT category, ROUND(SUM(amount), 2) AS total_amount
 FROM expenses
 GROUP BY category
-ORDER BY total_expense_amount DESC",1,2.9,1153,40
+ORDER BY total_amount DESC",1,3.43,1153,155
 +table_selection,1,a03,aggregations,Which payment method has brought in the largest total amount of customer payments?,True,Match.,"SELECT method, ROUND(SUM(amount), 2) AS total_amount
 FROM payments
 GROUP BY method
 ORDER BY total_amount DESC
-LIMIT 1",1,2.24,1667,40
+LIMIT 1",1,2.44,1667,40
 +table_selection,1,a04,aggregations,How many customers do we have in each country?,True,Match.,"SELECT country, COUNT(*) AS customer_count
 FROM customers
 GROUP BY country
-ORDER BY customer_count DESC, country ASC",1,2.01,836,32
-+table_selection,1,a05,aggregations,"Which 5 customers have the highest total invoiced amount, excluding void invoices?",True,Match.,"SELECT c.name, ROUND(SUM(i.total_amount), 2) AS total_invoiced_amount
+ORDER BY customer_count DESC",1,3.32,836,29
++table_selection,1,a05,aggregations,"Which 5 customers have the highest total invoiced amount, excluding void invoices?",True,Match.,"SELECT c.name, ROUND(SUM(i.total_amount), 2) AS total_invoiced
 FROM customers c
 JOIN invoices i ON c.customer_id = i.customer_id
 WHERE i.status <> 'void'
 GROUP BY c.customer_id, c.name
-ORDER BY total_invoiced_amount DESC
-LIMIT 5",1,2.97,1521,86
+ORDER BY total_invoiced DESC
+LIMIT 5",1,2.37,1521,82
 +table_selection,1,a06,aggregations,What is the average bill amount for each vendor category?,True,Match.,"SELECT v.category, ROUND(AVG(b.amount), 2) AS avg_bill_amount
 FROM bills b
 JOIN vendors v ON v.vendor_id = b.vendor_id
 GROUP BY v.category
-ORDER BY avg_bill_amount DESC",1,2.33,1409,63
+ORDER BY avg_bill_amount DESC",1,2.17,1409,63
 +table_selection,1,t01,time_ranges,What was total revenue in Q3 2026?,True,Match.,"SELECT ROUND(SUM(total_amount), 2) AS total_revenue
 FROM invoices
 WHERE status <> 'void'
   AND issue_date >= '2026-07-01'
-  AND issue_date < '2026-10-01'",1,4.1,2248,389
-+table_selection,1,t02,time_ranges,"Show total revenue for each month of 2025, with the month as YYYY-MM.",True,Match.,"SELECT strftime('%Y-%m', issue_date) AS month, ROUND(SUM(total_amount), 2) AS total_revenue
+  AND issue_date < '2026-10-01'",1,4.91,1508,69
++table_selection,1,t02,time_ranges,"Show total revenue for each month of 2025, with the month as YYYY-MM.",True,Match.,"SELECT
+  strftime('%Y-%m', issue_date) AS month,
+  ROUND(SUM(total_amount), 2) AS total_revenue
 FROM invoices
 WHERE status <> 'void'
-  AND issue_date >= '2025-01-01' AND issue_date < '2026-01-01'
+  AND issue_date >= '2025-01-01'
+  AND issue_date < '2026-01-01'
 GROUP BY month
-ORDER BY month",1,3.33,2258,90
-+table_selection,1,t03,time_ranges,How much did we spend on employee expenses in the first half of 2026?,True,Match.,"SELECT ROUND(SUM(amount), 2) AS total_expense_spend
+ORDER BY month",1,4.88,1518,95
++table_selection,1,t03,time_ranges,How much did we spend on employee expenses in the first half of 2026?,True,Match.,"SELECT ROUND(SUM(amount), 2) AS total_expenses
 FROM expenses
-WHERE expense_date >= '2026-01-01' AND expense_date < '2026-07-01'",1,2.08,1471,59
+WHERE expense_date >= '2026-01-01' AND expense_date < '2026-07-01'",1,3.94,1471,191
 +table_selection,1,t04,time_ranges,How many invoices were issued in the last 60 days?,True,Match.,"SELECT COUNT(*) AS invoice_count
 FROM invoices
-WHERE issue_date >= date('now', '-60 days')",1,12.97,1518,1505
-+table_selection,1,t05,time_ranges,Compare total revenue in 2025 and 2026. Show each year and its total.,True,Match.,"SELECT strftime('%Y', issue_date) AS year, ROUND(SUM(total_amount), 2) AS total_revenue
+WHERE issue_date >= date('now', '-60 days')",1,14.37,1518,1603
++table_selection,1,t05,time_ranges,Compare total revenue in 2025 and 2026. Show each year and its total.,True,Match.,"SELECT
+  strftime('%Y', issue_date) AS year,
+  ROUND(SUM(total_amount), 2) AS total_revenue
 FROM invoices
 WHERE status <> 'void'
-  AND issue_date >= '2025-01-01' AND issue_date < '2027-01-01'
+  AND issue_date >= '2025-01-01'
+  AND issue_date < '2027-01-01'
 GROUP BY year
-ORDER BY year",1,2.83,2258,88
+ORDER BY year",1,12.63,2258,93
 +table_selection,1,t06,time_ranges,Which department had the highest employee expense total last month?,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense
 FROM expenses e
 JOIN departments d ON d.department_id = e.department_id
@@ -2950,9 +2954,8 @@ WHERE e.expense_date >= date('now', 'start of month', '-1 month')
   AND e.expense_date < date('now', 'start of month')
 GROUP BY d.department_id, d.name
 ORDER BY total_expense DESC
-LIMIT 1",1,2.36,1472,112
-+table_selection,1,m01,multi_step,Which 10 customers have the largest outstanding balance on overdue invoices?,True,Match.,"SELECT c.customer_id,
-       c.name AS customer_name,
+LIMIT 1",1,3.3,1472,112
++table_selection,1,m01,multi_step,Which 10 customers have the largest outstanding balance on overdue invoices?,True,Match.,"SELECT c.name AS customer_name,
        ROUND(SUM(i.total_amount - COALESCE(p.paid_amount, 0)), 2) AS overdue_balance
 FROM invoices i
 JOIN customers c ON c.customer_id = i.customer_id
@@ -2964,8 +2967,203 @@ LEFT JOIN (
 WHERE i.status = 'overdue'
 GROUP BY c.customer_id, c.name
 ORDER BY overdue_balance DESC
-LIMIT 10",1,2.73,1663,154
-+table_selection,1,m02,multi_step,"Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?",True,Match.,"WITH dept_budget AS (
+LIMIT 10",1,3.06,1663,146
++table_selection,1,m02,multi_step,"Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?",True,Match.,"WITH dept_budgets AS (
+  SELECT department_id, SUM(amount) AS total_budget
+  FROM budgets
+  WHERE month >= '2025-01-01' AND month < '2026-01-01'
+  GROUP BY department_id
+),
+dept_expenses AS (
+  SELECT department_id, SUM(amount) AS total_expenses
+  FROM expenses
+  WHERE expense_date >= '2025-01-01' AND expense_date < '2026-01-01'
+  GROUP BY department_id
+),
+dept_bills AS (
+  SELECT department_id, SUM(amount) AS total_bills
+  FROM bills
+  WHERE bill_date >= '2025-01-01' AND bill_date < '2026-01-01'
+  GROUP BY department_id
+)
+SELECT
+  d.name AS department,
+  ROUND(COALESCE(e.total_expenses, 0) + COALESCE(b.total_bills, 0), 2) AS total_spend,
+  ROUND(bg.total_budget, 2) AS total_budget
+FROM departments d
+JOIN dept_budgets bg ON d.department_id = bg.department_id
+LEFT JOIN dept_expenses e ON d.department_id = e.department_id
+LEFT JOIN dept_bills b ON d.department_id = b.department_id
+WHERE (COALESCE(e.total_expenses, 0) + COALESCE(b.total_bills, 0)) > bg.total_budget",1,11.13,1475,1372
++table_selection,1,m03,multi_step,"For fully paid invoices, what is the average number of days from issue date to the final payment?",True,Match.,"WITH paid_invoices AS (
+  SELECT 
+    i.invoice_id,
+    i.issue_date,
+    MAX(p.payment_date) AS final_payment_date
+  FROM invoices i
+  JOIN payments p ON i.invoice_id = p.invoice_id
+  WHERE i.status = 'paid'
+  GROUP BY i.invoice_id, i.issue_date
+)
+SELECT 
+  ROUND(AVG(julianday(final_payment_date) - julianday(issue_date)), 2) AS avg_days_to_final_payment
+FROM paid_invoices",1,2.56,1938,144
++table_selection,1,m04,multi_step,"What percentage (0-100) of 2026 revenue came from Software products, based on invoice line items of non-void invoices?",True,Match.,"SELECT 
+  ROUND(
+    100.0 * SUM(CASE WHEN p.category = 'Software' THEN ii.line_total ELSE 0 END) / SUM(ii.line_total), 
+    2
+  ) AS software_revenue_percentage
+FROM invoice_items ii
+JOIN invoices i ON ii.invoice_id = i.invoice_id
+JOIN products p ON ii.product_id = p.product_id
+WHERE i.status <> 'void'
+  AND i.issue_date >= '2026-01-01'
+  AND i.issue_date < '2027-01-01'",1,2.95,1537,152
++table_selection,1,m05,multi_step,Which customers have at least 25 invoices and have never had an overdue invoice?,True,Match.,"SELECT c.customer_id, c.name, COUNT(i.invoice_id) AS total_invoices
+FROM customers c
+JOIN invoices i ON c.customer_id = i.customer_id
+WHERE i.status <> 'void'
+GROUP BY c.customer_id, c.name
+HAVING COUNT(i.invoice_id) >= 25
+   AND SUM(CASE WHEN i.status = 'overdue' THEN 1 ELSE 0 END) = 0
+ORDER BY total_invoices DESC",1,3.03,1872,120
++table_selection,1,m06,multi_step,What is the current cash balance according to the general ledger?,True,Match.,"SELECT ROUND(SUM(CASE t.direction WHEN 'debit' THEN t.amount ELSE -t.amount END), 2) AS cash_balance
+FROM transactions t
+JOIN accounts a ON a.account_id = t.account_id
+WHERE a.name = 'Cash'",1,2.27,1713,66
++table_selection,2,f01,filters,How many invoices are currently overdue?,True,Match.,"SELECT COUNT(*) AS overdue_invoices_count
+FROM invoices
+WHERE status = 'overdue'",1,2.36,1925,26
++table_selection,2,f02,filters,List the names of customers in the Healthcare industry based in the United States.,True,Match.,"SELECT name
+FROM customers
+WHERE industry = 'Healthcare'
+  AND country = 'United States'",1,3.12,904,75
++table_selection,2,f03,filters,"Which products have a list price above $5,000? Show the product name and price.",True,Match.,"SELECT name, list_price
+FROM products
+WHERE list_price > 5000",1,1.98,1376,26
++table_selection,2,f04,filters,"How many vendor bills are still unpaid, including overdue ones?",True,Match.,"SELECT COUNT(*) AS unpaid_bills_count
+FROM bills
+WHERE status IN ('unpaid', 'overdue')",1,3.42,1715,237
++table_selection,2,f05,filters,"How many expenses over $3,000 were paid by reimbursement?",True,Match.,"SELECT COUNT(*) AS count_expenses
+FROM expenses
+WHERE amount > 3000
+  AND payment_method = 'reimbursement'",1,4.01,1090,171
++table_selection,2,f06,filters,List the invoice numbers of void invoices issued in 2026.,True,Match.,"SELECT invoice_number
+FROM invoices
+WHERE status = 'void'
+  AND issue_date >= '2026-01-01'
+  AND issue_date < '2027-01-01'",1,2.47,1520,57
++table_selection,2,j01,joins,"What is the total amount invoiced to Enterprise customers, excluding void invoices?",True,Match.,"SELECT ROUND(SUM(i.total_amount), 2) AS total_invoiced
+FROM invoices i
+JOIN customers c ON c.customer_id = i.customer_id
+WHERE c.segment = 'Enterprise'
+  AND i.status <> 'void'",1,4.05,1520,63
++table_selection,2,j02,joins,Which vendors sent bills charged to the Engineering department? List the vendor names.,True,Match.,"SELECT DISTINCT v.name
+FROM vendors v
+JOIN bills b ON b.vendor_id = v.vendor_id
+JOIN departments d ON d.department_id = b.department_id
+WHERE d.name = 'Engineering'
+ORDER BY v.name",1,2.7,1368,62
++table_selection,2,j03,joins,How many payments have we received from customers in Germany?,True,Match.,"SELECT COUNT(p.payment_id) AS payment_count
+FROM payments p
+JOIN invoices i ON p.invoice_id = i.invoice_id
+JOIN customers c ON i.customer_id = c.customer_id
+WHERE c.country = 'Germany'",1,2.24,1366,63
++table_selection,2,j04,joins,What is the total employee expense amount for each department? Show the department name and total.,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense_amount
+FROM departments d
+LEFT JOIN expenses e ON d.department_id = e.department_id
+GROUP BY d.department_id, d.name
+ORDER BY total_expense_amount DESC",1,3.0,1466,74
++table_selection,2,j05,joins,Which customers have bought the Edge Gateway Device on a non-void invoice? List the customer names.,True,Match.,"SELECT DISTINCT c.name
+FROM customers c
+JOIN invoices i ON c.customer_id = i.customer_id
+JOIN invoice_items ii ON i.invoice_id = ii.invoice_id
+JOIN products p ON ii.product_id = p.product_id
+WHERE p.name = 'Edge Gateway Device'
+  AND i.status <> 'void'
+ORDER BY c.name ASC",1,2.73,1525,93
++table_selection,2,j06,joins,How many units were sold in each product category on non-void invoices?,True,Match.,"SELECT p.category, SUM(ii.quantity) AS units_sold
+FROM invoice_items ii
+JOIN invoices i ON i.invoice_id = ii.invoice_id
+JOIN products p ON p.product_id = ii.product_id
+WHERE i.status <> 'void'
+GROUP BY p.category
+ORDER BY units_sold DESC",1,4.69,1543,291
++table_selection,2,a01,aggregations,How many invoices are there in each status?,True,Match.,"SELECT status, COUNT(*) AS invoice_count
+FROM invoices
+GROUP BY status
+ORDER BY invoice_count DESC",1,1.7,1927,29
++table_selection,2,a02,aggregations,What is the total employee expense amount per expense category?,True,Match.,"SELECT category, ROUND(SUM(amount), 2) AS total_amount
+FROM expenses
+GROUP BY category
+ORDER BY total_amount DESC",1,3.44,1153,178
++table_selection,2,a03,aggregations,Which payment method has brought in the largest total amount of customer payments?,True,Match.,"SELECT method, ROUND(SUM(amount), 2) AS total_amount
+FROM payments
+GROUP BY method
+ORDER BY total_amount DESC
+LIMIT 1",1,1.82,1667,40
++table_selection,2,a04,aggregations,How many customers do we have in each country?,True,Match.,"SELECT country, COUNT(*) AS customer_count
+FROM customers
+GROUP BY country
+ORDER BY customer_count DESC",1,2.07,836,29
++table_selection,2,a05,aggregations,"Which 5 customers have the highest total invoiced amount, excluding void invoices?",True,Match.,"SELECT c.name, ROUND(SUM(i.total_amount), 2) AS total_invoiced
+FROM invoices i
+JOIN customers c ON c.customer_id = i.customer_id
+WHERE i.status <> 'void'
+GROUP BY c.customer_id, c.name
+ORDER BY total_invoiced DESC
+LIMIT 5",1,2.12,1521,82
++table_selection,2,a06,aggregations,What is the average bill amount for each vendor category?,True,Match.,"SELECT v.category, ROUND(AVG(b.amount), 2) AS avg_bill_amount
+FROM bills b
+JOIN vendors v ON v.vendor_id = b.vendor_id
+GROUP BY v.category
+ORDER BY avg_bill_amount DESC",1,3.77,1409,63
++table_selection,2,t01,time_ranges,What was total revenue in Q3 2026?,True,Match.,"SELECT ROUND(SUM(total_amount), 2) AS total_revenue
+FROM invoices
+WHERE status <> 'void'
+  AND issue_date >= '2026-07-01'
+  AND issue_date < '2026-10-01'",1,2.42,1508,69
++table_selection,2,t02,time_ranges,"Show total revenue for each month of 2025, with the month as YYYY-MM.",True,Match.,"SELECT strftime('%Y-%m', issue_date) AS month, ROUND(SUM(total_amount), 2) AS total_revenue
+FROM invoices
+WHERE status <> 'void'
+  AND issue_date >= '2025-01-01' AND issue_date < '2026-01-01'
+GROUP BY month
+ORDER BY month",1,2.09,1518,90
++table_selection,2,t03,time_ranges,How much did we spend on employee expenses in the first half of 2026?,True,Match.,"SELECT ROUND(SUM(amount), 2) AS total_spend
+FROM expenses
+WHERE expense_date >= '2026-01-01'
+  AND expense_date < '2026-07-01'",1,3.95,1471,242
++table_selection,2,t04,time_ranges,How many invoices were issued in the last 60 days?,True,Match.,"SELECT COUNT(*) AS invoice_count
+FROM invoices
+WHERE issue_date >= date('now', '-60 days')",1,10.1,1518,953
++table_selection,2,t05,time_ranges,Compare total revenue in 2025 and 2026. Show each year and its total.,True,Match.,"SELECT strftime('%Y', issue_date) AS year, ROUND(SUM(total_amount), 2) AS total_revenue
+FROM invoices
+WHERE status <> 'void'
+  AND issue_date >= '2025-01-01' AND issue_date < '2027-01-01'
+GROUP BY year
+ORDER BY year",1,4.58,2258,242
++table_selection,2,t06,time_ranges,Which department had the highest employee expense total last month?,True,Match.,"SELECT d.name AS department_name, ROUND(SUM(e.amount), 2) AS total_expense
+FROM expenses e
+JOIN departments d ON d.department_id = e.department_id
+WHERE e.expense_date >= date('now', 'start of month', '-1 month')
+  AND e.expense_date < date('now', 'start of month')
+GROUP BY d.department_id, d.name
+ORDER BY total_expense DESC
+LIMIT 1",1,2.66,1472,112
++table_selection,2,m01,multi_step,Which 10 customers have the largest outstanding balance on overdue invoices?,True,Match.,"SELECT c.name AS customer_name,
+       ROUND(SUM(i.total_amount - COALESCE(p.paid_amount, 0)), 2) AS overdue_balance
+FROM invoices i
+JOIN customers c ON c.customer_id = i.customer_id
+LEFT JOIN (
+    SELECT invoice_id, SUM(amount) AS paid_amount
+    FROM payments
+    GROUP BY invoice_id
+) p ON p.invoice_id = i.invoice_id
+WHERE i.status = 'overdue'
+GROUP BY c.customer_id, c.name
+ORDER BY overdue_balance DESC
+LIMIT 10",1,3.01,1663,146
++table_selection,2,m02,multi_step,"Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?",True,Match.,"WITH dept_budgets AS (
   SELECT department_id, SUM(amount) AS total_budget
   FROM budgets
   WHERE month >= '2025-01-01' AND month < '2026-01-01'
@@ -2985,213 +3183,18 @@ dept_bills AS (
 )
 SELECT d.name
 FROM departments d
-JOIN dept_budget b ON d.department_id = b.department_id
-LEFT JOIN dept_expenses e ON d.department_id = e.department_id
-LEFT JOIN dept_bills bi ON d.department_id = bi.department_id
-WHERE (COALESCE(e.total_expenses, 0) + COALESCE(bi.total_bills, 0)) > b.total_budget",1,17.32,1475,2282
-+table_selection,1,m03,multi_step,"For fully paid invoices, what is the average number of days from issue date to the final payment?",True,Match.,"SELECT ROUND(AVG(julianday(last_payment_date) - julianday(issue_date)), 2) AS avg_days_to_final_payment
+JOIN dept_budgets b ON b.department_id = d.department_id
+LEFT JOIN dept_expenses e ON e.department_id = d.department_id
+LEFT JOIN dept_bills bl ON bl.department_id = d.department_id
+WHERE (COALESCE(e.total_expenses, 0) + COALESCE(bl.total_bills, 0)) > b.total_budget",1,16.89,1475,2287
++table_selection,2,m03,multi_step,"For fully paid invoices, what is the average number of days from issue date to the final payment?",True,Match.,"SELECT ROUND(AVG(julianday(last_payment_date) - julianday(issue_date)), 2) AS avg_days_to_final_payment
 FROM (
   SELECT i.invoice_id, i.issue_date, MAX(p.payment_date) AS last_payment_date
   FROM invoices i
   JOIN payments p ON i.invoice_id = p.invoice_id
   WHERE i.status = 'paid'
   GROUP BY i.invoice_id, i.issue_date
-)",1,3.42,1938,122
-+table_selection,1,m04,multi_step,"What percentage (0-100) of 2026 revenue came from Software products, based on invoice line items of non-void invoices?",True,Match.,"SELECT 
-  ROUND(
-    100.0 * SUM(CASE WHEN p.category = 'Software' THEN ii.line_total ELSE 0 END) / SUM(ii.line_total), 
-    2
-  ) AS software_revenue_percentage
-FROM invoice_items ii
-JOIN invoices i ON ii.invoice_id = i.invoice_id
-JOIN products p ON ii.product_id = p.product_id
-WHERE i.status <> 'void'
-  AND i.issue_date >= '2026-01-01'
-  AND i.issue_date < '2027-01-01'",1,5.49,1537,152
-+table_selection,1,m05,multi_step,Which customers have at least 25 invoices and have never had an overdue invoice?,True,Match.,"SELECT c.customer_id, c.name, COUNT(i.invoice_id) AS total_invoices
-FROM customers c
-JOIN invoices i ON c.customer_id = i.customer_id
-WHERE i.status <> 'void'
-GROUP BY c.customer_id, c.name
-HAVING COUNT(i.invoice_id) >= 25
-   AND SUM(CASE WHEN i.status = 'overdue' THEN 1 ELSE 0 END) = 0
-ORDER BY total_invoices DESC",1,2.7,1872,120
-+table_selection,1,m06,multi_step,What is the current cash balance according to the general ledger?,True,Match.,"SELECT ROUND(SUM(CASE t.direction WHEN 'debit' THEN t.amount ELSE -t.amount END), 2) AS cash_balance
-FROM transactions t
-JOIN accounts a ON a.account_id = t.account_id
-WHERE a.name = 'Cash'",1,2.74,1713,66
-+table_selection,2,f01,filters,How many invoices are currently overdue?,True,Match.,"SELECT COUNT(*) AS overdue_invoice_count
-FROM invoices
-WHERE status = 'overdue'",1,2.46,1925,25
-+table_selection,2,f02,filters,List the names of customers in the Healthcare industry based in the United States.,True,Match.,"SELECT name
-FROM customers
-WHERE industry = 'Healthcare'
-  AND country = 'United States'",1,3.37,904,26
-+table_selection,2,f03,filters,"Which products have a list price above $5,000? Show the product name and price.",True,Match.,"SELECT name, list_price
-FROM products
-WHERE list_price > 5000",1,5.18,1376,26
-+table_selection,2,f04,filters,"How many vendor bills are still unpaid, including overdue ones?",True,Match.,"SELECT COUNT(*) AS unpaid_bill_count
-FROM bills
-WHERE status IN ('unpaid', 'overdue')",1,2.83,1715,153
-+table_selection,2,f05,filters,"How many expenses over $3,000 were paid by reimbursement?",True,Match.,"SELECT COUNT(*) AS expense_count
-FROM expenses
-WHERE amount > 3000
-  AND payment_method = 'reimbursement'",1,1.81,1090,36
-+table_selection,2,f06,filters,List the invoice numbers of void invoices issued in 2026.,True,Match.,"SELECT invoice_number
-FROM invoices
-WHERE status = 'void'
-  AND issue_date >= '2026-01-01'
-  AND issue_date < '2027-01-01'",1,2.17,1933,57
-+table_selection,2,j01,joins,"What is the total amount invoiced to Enterprise customers, excluding void invoices?",True,Match.,"SELECT ROUND(SUM(i.total_amount), 2) AS total_invoiced
-FROM invoices i
-JOIN customers c ON c.customer_id = i.customer_id
-WHERE c.segment = 'Enterprise'
-  AND i.status <> 'void'",1,2.94,1520,63
-+table_selection,2,j02,joins,Which vendors sent bills charged to the Engineering department? List the vendor names.,True,Match.,"SELECT DISTINCT v.name
-FROM vendors v
-JOIN bills b ON v.vendor_id = b.vendor_id
-JOIN departments d ON d.department_id = b.department_id
-WHERE d.name = 'Engineering'
-ORDER BY v.name",1,3.52,1368,62
-+table_selection,2,j03,joins,How many payments have we received from customers in Germany?,True,Match.,"SELECT COUNT(p.payment_id) AS payment_count
-FROM payments p
-JOIN invoices i ON p.invoice_id = i.invoice_id
-JOIN customers c ON i.customer_id = c.customer_id
-WHERE c.country = 'Germany'",1,3.46,1366,63
-+table_selection,2,j04,joins,What is the total employee expense amount for each department? Show the department name and total.,True,Match.,"SELECT d.name AS department, ROUND(COALESCE(SUM(e.amount), 0), 2) AS total_expenses
-FROM departments d
-LEFT JOIN expenses e ON d.department_id = e.department_id
-GROUP BY d.department_id, d.name",1,5.49,1466,533
-+table_selection,2,j05,joins,Which customers have bought the Edge Gateway Device on a non-void invoice? List the customer names.,True,Match.,"SELECT DISTINCT c.name
-FROM customers c
-JOIN invoices i ON i.customer_id = c.customer_id
-JOIN invoice_items ii ON ii.invoice_id = i.invoice_id
-JOIN products p ON p.product_id = ii.product_id
-WHERE p.name = 'Edge Gateway Device'
-  AND i.status <> 'void'
-ORDER BY c.name",1,3.31,1525,92
-+table_selection,2,j06,joins,How many units were sold in each product category on non-void invoices?,True,Match.,"SELECT p.category, SUM(ii.quantity) AS total_units_sold
-FROM invoice_items ii
-JOIN invoices i ON i.invoice_id = ii.invoice_id
-JOIN products p ON p.product_id = ii.product_id
-WHERE i.status <> 'void'
-GROUP BY p.category
-ORDER BY total_units_sold DESC",1,2.38,1543,85
-+table_selection,2,a01,aggregations,How many invoices are there in each status?,True,Match.,"SELECT status, COUNT(*) AS invoice_count
-FROM invoices
-GROUP BY status
-ORDER BY invoice_count DESC",1,2.15,1927,29
-+table_selection,2,a02,aggregations,What is the total employee expense amount per expense category?,True,Match.,"SELECT category, ROUND(SUM(amount), 2) AS total_amount
-FROM expenses
-GROUP BY category
-ORDER BY total_amount DESC",1,2.89,1153,177
-+table_selection,2,a03,aggregations,Which payment method has brought in the largest total amount of customer payments?,True,Match.,"SELECT method, ROUND(SUM(amount), 2) AS total_amount
-FROM payments
-GROUP BY method
-ORDER BY total_amount DESC
-LIMIT 1",1,2.66,1667,40
-+table_selection,2,a04,aggregations,How many customers do we have in each country?,True,Match.,"SELECT country, COUNT(*) AS customer_count
-FROM customers
-GROUP BY country
-ORDER BY customer_count DESC",1,2.65,836,29
-+table_selection,2,a05,aggregations,"Which 5 customers have the highest total invoiced amount, excluding void invoices?",True,Match.,"SELECT c.name AS customer_name, ROUND(SUM(i.total_amount), 2) AS total_invoiced_amount
-FROM invoices i
-JOIN customers c ON c.customer_id = i.customer_id
-WHERE i.status <> 'void'
-GROUP BY c.customer_id, c.name
-ORDER BY total_invoiced_amount DESC
-LIMIT 5",1,2.21,1521,90
-+table_selection,2,a06,aggregations,What is the average bill amount for each vendor category?,True,Match.,"SELECT v.category, ROUND(AVG(b.amount), 2) AS avg_bill_amount
-FROM bills b
-JOIN vendors v ON v.vendor_id = b.vendor_id
-GROUP BY v.category
-ORDER BY avg_bill_amount DESC",1,3.08,1409,63
-+table_selection,2,t01,time_ranges,What was total revenue in Q3 2026?,True,Match.,"SELECT ROUND(SUM(total_amount), 2) AS total_revenue
-FROM invoices
-WHERE status <> 'void'
-  AND issue_date >= '2026-07-01'
-  AND issue_date < '2026-10-01'",1,20.1,2248,372
-+table_selection,2,t02,time_ranges,"Show total revenue for each month of 2025, with the month as YYYY-MM.",True,Match.,"SELECT strftime('%Y-%m', issue_date) AS month, ROUND(SUM(total_amount), 2) AS total_revenue
-FROM invoices
-WHERE status <> 'void'
-  AND issue_date >= '2025-01-01' AND issue_date < '2026-01-01'
-GROUP BY month
-ORDER BY month",1,4.83,2258,90
-+table_selection,2,t03,time_ranges,How much did we spend on employee expenses in the first half of 2026?,True,Match.,"SELECT ROUND(SUM(amount), 2) AS total_expenses
-FROM expenses
-WHERE expense_date >= '2026-01-01' AND expense_date < '2026-07-01'",1,4.38,1471,223
-+table_selection,2,t04,time_ranges,How many invoices were issued in the last 60 days?,True,Match.,"SELECT COUNT(*) AS invoice_count
-FROM invoices
-WHERE issue_date >= date('now', '-60 days')",1,12.8,1518,1576
-+table_selection,2,t05,time_ranges,Compare total revenue in 2025 and 2026. Show each year and its total.,True,Match.,"SELECT
-  strftime('%Y', issue_date) AS year,
-  ROUND(SUM(total_amount), 2) AS total_revenue
-FROM invoices
-WHERE status <> 'void'
-  AND issue_date >= '2025-01-01'
-  AND issue_date < '2027-01-01'
-GROUP BY year
-ORDER BY year",1,2.24,2258,93
-+table_selection,2,t06,time_ranges,Which department had the highest employee expense total last month?,True,Match.,"SELECT
-  d.name AS department,
-  ROUND(SUM(e.amount), 2) AS total_expense
-FROM expenses e
-JOIN departments d ON d.department_id = e.department_id
-WHERE e.expense_date >= date('now', 'start of month', '-1 month')
-  AND e.expense_date < date('now', 'start of month')
-GROUP BY d.department_id, d.name
-ORDER BY total_expense DESC
-LIMIT 1",1,4.02,1472,426
-+table_selection,2,m01,multi_step,Which 10 customers have the largest outstanding balance on overdue invoices?,True,Match.,"WITH overdue_invoices AS (
-    SELECT i.customer_id,
-           i.total_amount - COALESCE(SUM(p.amount), 0) AS balance_due
-    FROM invoices i
-    LEFT JOIN payments p ON p.invoice_id = i.invoice_id
-    WHERE i.status = 'overdue'
-    GROUP BY i.invoice_id
-)
-SELECT c.name AS customer,
-       ROUND(SUM(oi.balance_due), 2) AS outstanding_balance
-FROM customers c
-JOIN overdue_invoices oi ON c.customer_id = oi.customer_id
-GROUP BY c.customer_id, c.name
-ORDER BY outstanding_balance DESC
-LIMIT 10",1,7.49,1663,794
-+table_selection,2,m02,multi_step,"Which departments spent more than their total budget in 2025, counting both employee expenses and vendor bills?",True,Match.,"WITH dept_budget AS (
-  SELECT department_id, SUM(amount) AS total_budget
-  FROM budgets
-  WHERE month >= '2025-01-01' AND month < '2026-01-01'
-  GROUP BY department_id
-),
-dept_expenses AS (
-  SELECT department_id, SUM(amount) AS total_expenses
-  FROM expenses
-  WHERE expense_date >= '2025-01-01' AND expense_date < '2026-01-01'
-  GROUP BY department_id
-),
-dept_bills AS (
-  SELECT department_id, SUM(amount) AS total_bills
-  FROM bills
-  WHERE bill_date >= '2025-01-01' AND bill_date < '2026-01-01'
-  GROUP BY department_id
-)
-SELECT
-  d.name AS department_name,
-  ROUND(COALESCE(e.total_expenses, 0) + COALESCE(b.total_bills, 0), 2) AS total_spend,
-  ROUND(bg.total_budget, 2) AS total_budget
-FROM departments d
-JOIN dept_budget bg ON bg.department_id = d.department_id
-LEFT JOIN dept_expenses e ON e.department_id = d.department_id
-LEFT JOIN dept_bills b ON b.department_id = d.department_id
-WHERE (COALESCE(e.total_expenses, 0) + COALESCE(b.total_bills, 0)) > bg.total_budget",1,7.22,1475,882
-+table_selection,2,m03,multi_step,"For fully paid invoices, what is the average number of days from issue date to the final payment?",True,Match.,"SELECT ROUND(AVG(JULIANDAY(last_payment_date) - JULIANDAY(i.issue_date)), 2) AS avg_days_to_final_payment
-FROM invoices i
-JOIN (
-    SELECT invoice_id, MAX(payment_date) AS last_payment_date
-    FROM payments
-    GROUP BY invoice_id
-) p ON i.invoice_id = p.invoice_id
-WHERE i.status = 'paid'",1,2.36,1938,107
+)",1,2.42,1938,122
 +table_selection,2,m04,multi_step,"What percentage (0-100) of 2026 revenue came from Software products, based on invoice line items of non-void invoices?",True,Match.,"SELECT 
   ROUND(
     100.0 * SUM(CASE WHEN p.category = 'Software' THEN ii.line_total ELSE 0 END) / SUM(ii.line_total), 
@@ -3202,7 +3205,7 @@ JOIN invoices i ON i.invoice_id = ii.invoice_id
 JOIN products p ON p.product_id = ii.product_id
 WHERE i.status <> 'void'
   AND i.issue_date >= '2026-01-01'
-  AND i.issue_date < '2027-01-01'",1,2.62,1537,152
+  AND i.issue_date < '2027-01-01'",1,3.11,1537,152
 +table_selection,2,m05,multi_step,Which customers have at least 25 invoices and have never had an overdue invoice?,True,Match.,"SELECT c.customer_id, c.name, COUNT(i.invoice_id) AS total_invoices
 FROM customers c
 JOIN invoices i ON c.customer_id = i.customer_id
@@ -3210,8 +3213,8 @@ WHERE i.status <> 'void'
 GROUP BY c.customer_id, c.name
 HAVING COUNT(i.invoice_id) >= 25
    AND SUM(CASE WHEN i.status = 'overdue' THEN 1 ELSE 0 END) = 0
-ORDER BY total_invoices DESC",1,4.46,1872,120
+ORDER BY total_invoices DESC",1,2.51,1872,120
 +table_selection,2,m06,multi_step,What is the current cash balance according to the general ledger?,True,Match.,"SELECT ROUND(SUM(CASE t.direction WHEN 'debit' THEN t.amount ELSE -t.amount END), 2) AS cash_balance
 FROM transactions t
 JOIN accounts a ON a.account_id = t.account_id
-WHERE a.name = 'Cash'",1,3.25,1713,66
+WHERE a.name = 'Cash'",1,2.58,1713,66

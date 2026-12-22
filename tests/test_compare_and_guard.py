@@ -42,5 +42,10 @@ def test_guard_adds_limit_but_keeps_existing():
     assert validate("SELECT * FROM invoices LIMIT 5", 100).sql == "SELECT * FROM invoices LIMIT 5"
 
 
+@pytest.mark.parametrize("limit", ["999999", "-1", "10 * 1000"])
+def test_guard_caps_limits_above_the_maximum(limit):
+    assert validate(f"SELECT * FROM invoices LIMIT {limit}", 100).sql.endswith("LIMIT 100")
+
+
 def test_extract_sql_from_fenced_reply():
     assert extract_sql("Sure!\n```sql\nSELECT 1;\n```") == "SELECT 1"
